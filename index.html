@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Home expenses</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Expenses">
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f5f5f5);--dim:light-dark(#5c5c5c,#a8a8a8);--soft:light-dark(#f0f0f0,#1f1f1f);--line:light-dark(#0f6e56,#2fb48c);--del:light-dark(#c4002b,#ff6b81)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+/* Keeps the page from sliding under the clock */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:2}
+main{max-width:560px;margin:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(110px + env(safe-area-inset-bottom,0px))}
+button,input{font:inherit;color:inherit;border:0;border-radius:0;background:none;margin:0}
+button{cursor:pointer;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--line);outline-offset:0}
+.pick{display:flex;align-items:center;justify-content:space-between;border-top:6px solid var(--line);padding-top:6px}
+.pick button{width:44px;font-size:28px;line-height:1}
+.pick button:disabled{opacity:.25}
+.pick label{position:relative;font-weight:700;font-size:18px;padding:8px;text-align:center}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.big{font-weight:800;font-size:clamp(44px,17vw,84px);line-height:1;letter-spacing:-.03em;margin:14px 0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big.long{font-size:clamp(32px,11vw,60px)}
+.sub{color:var(--dim);margin:0 0 20px}
+#add{display:grid;grid-template-columns:minmax(0,1fr) 104px 58px;gap:6px}
+.field,.amt{background:var(--soft);height:44px;width:100%}
+.field{padding:0 12px}
+.amt{display:flex;align-items:center;padding-left:10px}
+.amt:focus-within{outline:2px solid var(--line)}
+.amt input{width:100%;height:100%;padding:0 6px;outline:0}
+.go{background:#0f6e56;color:#fff;font-weight:700;padding:0}
+::placeholder{color:var(--dim);opacity:1}
+#sug{border:1px solid var(--dim);margin-top:6px}
+#sug button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:0 12px;text-align:left}
+#sug button+button{border-top:1px solid var(--soft)}
+#sug span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+small{font-size:14px;color:var(--dim);white-space:nowrap}
+h2{font-size:18px;margin:30px 0 0;padding-bottom:8px;border-bottom:2px solid var(--ink);overflow-wrap:anywhere}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--soft)}
+.row span{overflow-wrap:anywhere}
+.row b{font-variant-numeric:tabular-nums}
+.row i{grid-column:1/-1;height:8px;background:var(--soft);display:block}
+.row i u{display:block;height:100%;background:var(--line)}
+.row[aria-pressed=true]{background:var(--soft);box-shadow:-10px 0 var(--soft),10px 0 var(--soft)}
+.day{grid-template-columns:72px minmax(0,1fr) auto}
+.day i{grid-column:auto}
+.empty{color:var(--dim);padding:14px 0;margin:0}
+.io{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}.io button{background:var(--soft);padding:0 16px;font-weight:700}
+#msg,#hint{background:var(--soft);padding:12px;margin:0 0 12px}
+nav{position:fixed;inset:auto 0 0;z-index:2;background:var(--bg);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom,0px);display:flex;justify-content:center}
+nav button{flex:0 1 280px;min-height:56px;font-weight:700;color:var(--dim)}
+nav button[aria-current=page]{color:var(--ink);box-shadow:inset 0 5px var(--line)}
+#toast{position:fixed;z-index:3;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom,0px));max-width:528px;margin:auto;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:4px 16px;min-height:48px;overflow-wrap:anywhere}
+#toast button{font-weight:800;padding:0 0 0 16px;text-decoration:underline}
+dialog{border:0;border-top:6px solid var(--line);background:var(--bg);color:var(--ink);width:min(100%,560px);max-width:none;margin:auto auto 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px))}
+dialog::backdrop{background:#0009}
+dialog h2{border:0;margin:0}
+dialog form{display:grid;gap:10px}
+dialog label{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+dialog label>*{color:var(--ink);font-size:16px}
+.acts{display:grid;grid-template-columns:auto auto 1fr;gap:8px;margin-top:8px}
+.acts button{min-height:48px;padding:0 16px;font-weight:700}
+.del{color:var(--del)}
+</style></head><body>
+<main>
+<p id="msg" role="status" hidden></p>
+<p id="hint" hidden>Install first: tap the Share button in Safari, then Add to Home Screen. Open Expenses from its new icon before you enter anything, because Safari and the icon keep separate records.</p>
+<section id="vDay">
+  <div class="pick"><button id="dPrev" aria-label="Previous day">‹</button><label><span id="dName"></span><input type="date" id="dPick" aria-label="Choose a day"></label><button id="dNext" aria-label="Next day">›</button></div>
+  <p class="big" id="dTotal"></p><p class="sub" id="dSub"></p>
+  <form id="add" autocomplete="off" novalidate>
+    <input class="field" id="item" maxlength="60" placeholder="Item name" aria-label="Item name" enterkeyhint="next" autocapitalize="sentences">
+    <div class="amt">৳<input id="amt" inputmode="decimal" placeholder="Taka" aria-label="Amount in taka"></div>
+    <button class="go">Add</button>
+  </form>
+  <div id="sug" hidden></div>
+  <h2>Entries</h2><div id="list"></div>
+</section>
+<section id="vMonth" hidden>
+  <div class="pick"><button id="mPrev" aria-label="Previous month">‹</button><label id="mName" style="pointer-events:none"></label><button id="mNext" aria-label="Next month">›</button></div>
+  <p class="big" id="mTotal"></p><p class="sub" id="mSub"></p>
+  <h2>By item</h2><div id="mItems"></div>
+  <h2 id="mDaysH">By day</h2><div id="mDays"></div>
+  <div class="io"><button id="exp">Export all</button><button id="imp">Restore from export</button><input type="file" id="file" accept=".csv,text/csv" hidden></div>
+</section>
+</main>
+<nav><button id="tDay">Day</button><button id="tMonth">Month</button></nav>
+<div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
+<dialog id="dlg" aria-labelledby="dlgH"><form id="edit" autocomplete="off" novalidate>
+  <h2 id="dlgH">Edit entry</h2>
+  <label>Item<input class="field" id="eItem" maxlength="60"></label>
+  <label>Taka<span class="amt">৳<input id="eAmt" inputmode="decimal"></span></label>
+  <label>Date<input class="field" type="date" id="eDate"></label>
+  <div class="acts"><button type="button" class="del" id="eDel">Delete</button><button type="button" id="eX">Cancel</button><button class="go">Save</button></div>
+</form></dialog>
+<script>{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const tk=n=>{n=Math.round(n*100)/100;return'৳'+n.toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:n%1?2:0})};
+const p2=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d||1)};
+const today=()=>iso(new Date());
+const addDay=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const addMon=(s,n)=>{const d=dt(s);d.setMonth(d.getMonth()+n);return iso(d).slice(0,7)};
+const fmt=(s,o)=>dt(s).toLocaleDateString('en-GB',o);
+const sum=a=>a.reduce((t,e)=>t+e.amount,0);
+const num=s=>{s=s.replace(/[০-৯]/g,c=>c.charCodeAt(0)-0x9E6).replace(/[,\s৳]/g,'');const n=/^\d*\.?\d*$/.test(s)?Math.round(parseFloat(s)*100)/100:NaN;return n>0&&n<1e9?n:0};
+// "Fish", "fish " and "FISH" are one item
+const clean=s=>s.normalize('NFC').trim().replace(/\s+/g,' ');
+const key=s=>clean(s).toLowerCase();
+
+// Everything is kept on this phone, as { id: { item, amount, date, at } }
+const KEY='home-expenses';
+let all=[],seen=today(),st={tab:'day',day:seen,month:seen.slice(0,7)},only=null,editing=null;
+const read=()=>{const s=localStorage.getItem(KEY);return s?JSON.parse(s):{}};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function load(){
+  try{all=Object.entries(read()).map(([id,e])=>({...e,id}));$('msg').hidden=true}
+  catch{$('msg').textContent='Your saved expenses could not be read. Close the app and open it again. Nothing has been deleted.';$('msg').hidden=false}
+}
+function change(f){
+  try{const o=read();f(o);localStorage.setItem(KEY,JSON.stringify(o))}
+  catch{toast('Could not save. Check that your iPhone has free storage.');return false}
+  load();draw();return true;
+}
+function toast(t,undo){const b=$('toast');b.firstChild.textContent=t;b.lastChild.hidden=!undo;b.lastChild.onclick=()=>{b.hidden=true;undo()};b.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>b.hidden=true,undo?7000:3500)}
+
+const inDay=d=>all.filter(e=>e.date===d).sort((a,b)=>b.at-a.at);
+const inMonth=m=>all.filter(e=>e.date.startsWith(m));
+// One line per item, shown with its latest spelling
+function items(list){
+  const g=new Map();
+  for(const e of[...list].sort((a,b)=>a.at-b.at)){const k=key(e.item),x=g.get(k)||{k,n:0,sum:0};x.name=e.item;x.n++;x.sum+=e.amount;x.at=e.at;g.set(k,x)}
+  return[...g.values()];
+}
+function big(el,n){el.textContent=tk(n);el.classList.toggle('long',el.textContent.length>8)}
+function draw(){
+  const t=today(),isDay=st.tab==='day';
+  $('vDay').hidden=!isDay;$('vMonth').hidden=isDay;
+  $('tDay').removeAttribute('aria-current');$('tMonth').removeAttribute('aria-current');
+  $(isDay?'tDay':'tMonth').setAttribute('aria-current','page');
+  isDay?drawDay(t):drawMonth(t);
+}
+function drawDay(t){
+  const es=inDay(st.day);
+  $('dName').textContent=(st.day===t?'Today, ':st.day===addDay(t,-1)?'Yesterday, ':'')+fmt(st.day,st.day>=addDay(t,-1)?{day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+  $('dPick').value=st.day;$('dPick').max=t;$('dNext').disabled=st.day>=t;
+  big($('dTotal'),sum(es));
+  $('dSub').textContent=st.day===t?'Total cost today':'Total cost on this day';
+  $('list').innerHTML=es.map(e=>`<button class="row" data-id="${esc(e.id)}"><span>${esc(e.item)}</span><b>${tk(e.amount)}</b></button>`).join('')
+    +`<p class="empty">${es.length?'Tap an entry to edit or delete it.':'Nothing entered for this day. Type an item and its cost, then press Add.'}</p>`;
+}
+function drawMonth(t){
+  const m=st.month,es=inMonth(m),tot=sum(es),prev=inMonth(addMon(m,-1));
+  $('mName').textContent=fmt(m,{month:'long',year:'numeric'});$('mNext').disabled=m>=t.slice(0,7);
+  big($('mTotal'),tot);
+  const n=m===t.slice(0,7)?dt(t).getDate():new Date(+m.slice(0,4),+m.slice(5),0).getDate();
+  $('mSub').textContent=`Average ${tk(Math.round(tot/n))} a day`+(prev.length?`. ${fmt(addMon(m,-1),{month:'long'})} was ${tk(sum(prev))}.`:'');
+  const its=items(es).sort((a,b)=>b.sum-a.sum);
+  if(!its.some(x=>x.k===only))only=null;
+  $('mItems').innerHTML=its.map(x=>{const p=x.sum/tot*100;
+    return`<button class="row" data-k="${esc(x.k)}" aria-pressed="${only===x.k}"><span>${esc(x.name)} <small>${p<1?'under 1':Math.round(p)}%, ${x.n} ${x.n===1?'entry':'entries'}</small></span><b>${tk(x.sum)}</b><i><u style="width:${p}%"></u></i></button>`}).join('')||'<p class="empty">No expenses this month yet.</p>';
+  $('mDaysH').textContent=only?its.find(x=>x.k===only).name+' by day':'By day';
+  const by={};for(const e of es)if(!only||key(e.item)===only)by[e.date]=(by[e.date]||0)+e.amount;
+  const max=Math.max(...Object.values(by),1);
+  $('mDays').innerHTML=Object.keys(by).sort().reverse().map(d=>`<button class="row day" data-day="${esc(d)}"><span>${fmt(d,{weekday:'short',day:'numeric'})}</span><i><u style="width:${by[d]/max*100}%"></u></i><b>${tk(by[d])}</b></button>`).join('')||'<p class="empty">Nothing to show yet.</p>';
+}
+function suggest(){
+  const q=key($('item').value);
+  const hit=q?items(all).filter(x=>x.k!==q&&x.k.includes(q)).sort((a,b)=>b.k.startsWith(q)-a.k.startsWith(q)||b.n-a.n||b.at-a.at).slice(0,4):[];
+  $('sug').innerHTML=hit.map(x=>`<button type="button" data-name="${esc(x.name)}"><span>${esc(x.name)}</span><small>used before</small></button>`).join('');
+  $('sug').hidden=!hit.length;
+}
+function go(o){Object.assign(st,o);draw()}
+// An app left open overnight moves on to the new day
+function roll(){const t=today();if(t!==seen){const old=seen;seen=t;if(st.day===old)Object.assign(st,{day:t,month:t.slice(0,7)});draw()}}
+document.addEventListener('visibilitychange',()=>document.hidden||roll());
+addEventListener('storage',()=>{load();draw()});
+
+$('dPrev').onclick=()=>go({day:addDay(st.day,-1)});
+$('dNext').onclick=()=>go({day:addDay(st.day,1)});
+$('dPick').onclick=()=>{try{$('dPick').showPicker()}catch{}};
+$('dPick').onchange=e=>{const v=e.target.value;if(v)go({day:v>today()?today():v})};
+$('mPrev').onclick=()=>go({month:addMon(st.month,-1)});
+$('mNext').onclick=()=>go({month:addMon(st.month,1)});
+$('tDay').onclick=()=>{go({tab:'day'});scrollTo(0,0)};
+$('tMonth').onclick=()=>{go({tab:'month',month:st.day.slice(0,7)});scrollTo(0,0)};
+$('mItems').onclick=e=>{const b=e.target.closest('[data-k]');if(b){only=only===b.dataset.k?null:b.dataset.k;draw()}};
+$('mDays').onclick=e=>{const b=e.target.closest('[data-day]');if(b){go({tab:'day',day:b.dataset.day});scrollTo(0,0)}};
+
+$('item').oninput=$('item').onfocus=suggest;
+$('amt').onfocus=()=>{$('sug').hidden=true};
+$('sug').onclick=e=>{const b=e.target.closest('[data-name]');if(b){$('item').value=b.dataset.name;$('sug').hidden=true;$('amt').focus()}};
+$('add').onsubmit=e=>{
+  e.preventDefault();roll();
+  const item=clean($('item').value),amount=num($('amt').value);
+  if(!item){toast('Enter the item name, such as Fish');$('item').focus();return}
+  if(!amount){if($('amt').value||document.activeElement!==$('item'))toast('Enter the cost, such as 120');$('amt').focus();return}
+  if(change(o=>{o[newId()]={item,amount,date:st.day,at:Date.now()}})){
+    $('item').value=$('amt').value='';$('sug').hidden=true;document.activeElement?.blur();toast(`${item} ${tk(amount)} added`)}
+};
+$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;
+  editing=all.find(x=>x.id===b.dataset.id);if(!editing)return;
+  $('eItem').value=editing.item;$('eAmt').value=editing.amount;$('eDate').value=editing.date;$('eDate').max=today();$('dlg').showModal()};
+$('eX').onclick=()=>$('dlg').close();
+$('edit').onsubmit=e=>{
+  e.preventDefault();const item=clean($('eItem').value),amount=num($('eAmt').value),date=$('eDate').value;
+  if(!item){$('eItem').focus();return}
+  if(!amount){$('eAmt').focus();return}
+  if(!date||date>today()){$('eDate').focus();return}
+  const{id,at}=editing;$('dlg').close();
+  if(change(o=>{o[id]={item,amount,date,at}}))toast('Entry updated')};
+$('eDel').onclick=()=>{const{id,...old}=editing;$('dlg').close();
+  if(change(o=>{delete o[id]}))toast(`${old.item} ${tk(old.amount)} deleted`,()=>change(o=>{o[id]=old}))};
+
+// Export and restore, as a file that also opens in Excel or Numbers
+const HEAD='Date,Item,Amount (BDT),Id,Added';
+const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+const safe=s=>/^[=+\-@']/.test(s)?"'"+s:s;
+const toCsv=()=>'\ufeff'+[HEAD,...[...all].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.at-b.at).map(e=>[e.date,q(safe(e.item)),e.amount.toFixed(2),q(e.id),e.at].join(','))].join('\r\n');
+function cells(s){const rows=[[]];let c='',on=false;s=s.replace(/^\ufeff/,'');
+  for(let i=0;i<s.length;i++){const x=s[i];
+    if(on){if(x!=='"')c+=x;else if(s[i+1]==='"'){c+='"';i++}else on=false}
+    else if(x==='"')on=true;else if(x===','){rows.at(-1).push(c);c=''}
+    else if(x==='\n'){rows.at(-1).push(c);c='';rows.push([])}else if(x!=='\r')c+=x}
+  rows.at(-1).push(c);return rows}
+function fromCsv(s){const[h,...rows]=cells(s);if(h.join()!==HEAD)throw Error('format');
+  return rows.filter(r=>r.length===5).map(([date,item,a,id,at])=>({id,date,item:clean(item.replace(/^'(?=[=+\-@'])/,'')),amount:num(a),at:+at||0})).filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date)&&e.amount&&e.item&&/^[a-z0-9]+$/.test(e.id))}
+$('exp').onclick=async()=>{try{
+  const f=new File([toCsv()],`home-expenses-${today()}.csv`,{type:'text/csv'});
+  if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+}catch(x){if(x.name!=='AbortError')toast('Could not export')}};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  let list;try{list=fromCsv(await f.text())}catch{toast('That is not an export file from this app');return}finally{e.target.value=''}
+  let n=0;if(change(o=>{for(const{id,...v}of list)if(!Object.hasOwn(o,id)){o[id]=v;n++}}))toast(`${n} ${n===1?'entry':'entries'} restored`)};
+
+load();draw();
+$('hint').hidden=!(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone);
+navigator.storage?.persist?.().catch(()=>{});
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}</script>
+</body></html>
